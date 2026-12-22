@@ -182,7 +182,8 @@ prep_single_cell <- function(recompute_pseudobulk = FALSE) {
 
     # Chi-square screen (made in prep/ko_vs_host.ipynb)
     sc$chisq = readRDS(in_path("./data/output/chisq_screen.RDS"))
-    sc$sig_consistent = sc$chisq %>% group_by(gene, layer) %>% mutate(sum_sig = sum(qval < 0.01)) %>% filter(sum_sig == 2) %>%
+    # genes significant (q < 0.01) in both DNMT TKO and DNMT DKO, per lineage
+    sc$sig_consistent = sc$chisq %>% filter(geno %in% c("DNMT_TKO", "DNMT_DKO")) %>% group_by(gene, layer) %>% mutate(sum_sig = sum(qval < 0.01)) %>% filter(sum_sig == 2) %>%
         select(gene, layer) %>% distinct()
 
     # Lineage colors
