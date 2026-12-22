@@ -20,7 +20,6 @@ library(colorspace)
 # Load cell type md
 load_cell_type_md <- function(){
     color_key = fread(paste0(spatwt_dir, "/cell_type_colors.tsv"))
-    color_key = rbind(color_key, data.frame("cell_type" = c("Early nascent mesoderm", "Late nascent mesoderm"), "color" = c("#C594BF", "#DFCDE4")))
 
     cell_type_ref = read.csv("./data/ref/cell_type_ref.csv")
     lineage_order = rev(c("ICM", "PGC", "Ectoderm", "Epiblast", "PS", "Nacent mesoderm", "Embryonic mesoderm", "ExE mesoderm", 
@@ -59,7 +58,10 @@ plot_composition <- function(name, title, embryo_orders, ct_md = cell_type_md, a
     # Prepare data for plotting
     plot_df = cells_obs %>% select(metacell_name, embryo) %>% rownames_to_column("id") %>%
         left_join(mcells$obs %>% rownames_to_column("metacell_name") %>% select(metacell_name, projected_type)) %>%
-        rename(cell_type = projected_type) %>% left_join(ct_md$color_key) %>% group_by(embryo) %>% count(color) %>% left_join(ct_md$color_key)
+        rename(cell_type = projected_type) %>%
+        # the atlas names nascent mesoderm differently from the MARS-seq projections and the color key
+        mutate(cell_type = recode(cell_type, "Early nascent mesoderm" = "Nascent mesoderm Early", "Late nascent mesoderm" = "Nascent mesoderm late")) %>%
+        left_join(ct_md$color_key) %>% group_by(embryo) %>% count(color) %>% left_join(ct_md$color_key)
     
     pre_f_cts = unique(plot_df$cell_type)
     plot_df = plot_df %>%
@@ -87,7 +89,7 @@ plot_composition <- function(name, title, embryo_orders, ct_md = cell_type_md, a
             group_by(embryo) %>% mutate(f = n / sum(n)) %>%
             filter(cell_type %in% c("ExE mesoderm", "Amnion/Chorion progenitor", "Amnion/Chorion", "Allantois", 
                                     "Epiblast", "Primitive Streak", "Rostral neural plate", 
-                                    "Early nascen mesoderm", "Nascent mesoderm Early", "Late nascent mesoderm", "Nascent mesoderm late")) %>%
+                                    "Nascent mesoderm Early", "Nascent mesoderm late")) %>%
             mutate(ct_group = ifelse(cell_type %in% c("ExE mesoderm", "Amnion/Chorion progenitor", "Amnion/Chorion", "Allantois"), "exe_meso", "early")) %>% 
             group_by(embryo, ct_group) %>%
             summarize(sum = sum(f)) %>% ungroup() %>%
@@ -128,6 +130,50 @@ plot_composition <- function(name, title, embryo_orders, ct_md = cell_type_md, a
     show_fig(sprintf("./figs/Fig1/%s.pdf", pdf_name), p, width = width, height = height)
     
     return(embryo_order)
+}
+
+# Plot composition of the host embryos, ordered by KO embryo order.
+# Writes the host tables the lineage-frequency violins read (data/output/composition/<genotype>_host.RDS).
+plot_composition_host <- function(name, title, ct_md = cell_type_md, annotate_dissection_time = TRUE, width = 8, height = 5, emb_ord = embryo_orders){
+
+    mcells = read_h5ad(sprintf("./data/MC_models/mars_%s_metacells_projected.h5ad", paste0(name, "_ff")))
+    cells = read_h5ad(sprintf("./data/MC_models/mars_%s_cells.h5ad", paste0(name, "_ff")))
+
+    plot_df = cells$obs %>% select(metacell_name, embryo) %>% rownames_to_column("id") %>%
+        left_join(mcells$obs %>% rownames_to_column("metacell_name") %>% select(metacell_name, projected_type)) %>%
+        rename(cell_type = projected_type) %>% left_join(ct_md$color_key) %>% group_by(embryo) %>% count(color) %>% left_join(ct_md$color_key)
+
+    plot_df = plot_df %>%
+        filter(color %in% ct_md$cell_type_ref$color) %>%
+        mutate(color = factor(color, levels = unique(ct_md$cell_type_ref$color)))
+
+    # Same embryos and order as the KO cells of the same chimeras
+    embryo_order = emb_ord[[gsub(" ", "_", title)]]
+
+    plot_df = plot_df[,c("embryo", "cell_type", "color", "n")] %>% left_join(ct_md$cell_type_ref) %>% left_join(ct_md$emb_classification) %>%
+        mutate(embryo = factor(embryo, levels = embryo_order)) %>% filter(!is.na(embryo))
+    saveRDS(plot_df, out_path(sprintf("./data/output/composition/%s.RDS", name)))
+
+    annotation_colors = c("E7.5" = "grey70", "E8.5" = "grey30")
+    annotation_plot <- ggplot(plot_df, aes(x = embryo, y = 1, fill = dissection_day)) +
+        geom_tile() +
+        scale_fill_manual(values = annotation_colors) +
+        theme_void() +
+        theme(legend.position = "none")
+
+    bar_plot <- ggplot(arrange(plot_df, lineage_color), aes(embryo, n)) + geom_bar(position = "fill", stat="identity", aes(fill=lineage_color)) +
+        ggtitle(paste(title, "host")) +  ylab("") +
+        scale_fill_identity() + theme_void(base_size = 20) + theme(axis.text.x=element_blank(), axis.ticks.x=element_blank(),
+                                                                   plot.title = element_text(size = 20, hjust = 0.5, face = "bold"))
+
+    if (annotate_dissection_time){
+        library(patchwork)
+        p <- bar_plot / annotation_plot + plot_layout(heights = c(1, 0.1))
+    } else {
+        p <- bar_plot
+    }
+
+    show_fig(sprintf("./figs/Fig1/%s.pdf", name), p, width = width, height = height)
 }
 
 # Plot all MARS composition plots, return embryo orders for the plots.
@@ -172,7 +218,7 @@ organize_lineage_stats <- function(lin, ct_md = cell_type_md){
 
     composition_plot = list()
         for (genotype in genotypes){
-            composition = readRDS(sprintf("./data/output/composition/%s.RDS", genotype))
+            composition = readRDS(out_path(sprintf("./data/output/composition/%s.RDS", genotype), create = FALSE))  # written above in this run
 
             cts = facet_cts
 
