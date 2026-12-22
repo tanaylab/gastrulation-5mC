@@ -69,12 +69,12 @@ load_gene_sets <- function(){
 
     gset = gset_raw[gset_raw %in% intersect(TKO_kosher, DKO_kosher)]
 
-    weber_genes = c("Sohlh2", "Tex13", "Rpl10l", "Dazl", "Asz1", "Hormad1", "Gtsf1", "Tex19.1", 
+    weber_genes = c("Sohlh2", "Rpl10l", "Dazl", "Asz1", "Hormad1", "Gtsf1", "Tex19.1", 
                 "Topaz1", "Rnf17", "Piwil2", "Mov10l1", "Asz1", "Ddx4", "Mael", "Fkbp6", "Gpat2")
 
     imprinted_genes = c("Dnmt3a", "Dnmt3b", # control
                         "Nnat", "Peg3", "Phlda2", "Kcnq1ot1", "Dlk1", "Impact", "Snrpn",
-                        "Airn", "Meg3", "Inpp5f", "Gnas", "Mest", "Nap1l5", "Cdkn1c", "Plagl1", "Peg10", "Ifg2r", "Rian")
+                        "Airn", "Meg3", "Inpp5f", "Gnas", "Mest", "Nap1l5", "Cdkn1c", "Plagl1", "Peg10", "Rian")
 
     # Modules from TET paper
     epiblast_module = c("Dtx1", "Enpp3", "Foxd3", "L1td1", "Mal2", "Mkrn1", "Pdzd4", "Pim2", "Pipox", "Pou3f1", "Slc35d3", "Slc35f2", "Slc7a3", "Ugt8a", "Utf1")
