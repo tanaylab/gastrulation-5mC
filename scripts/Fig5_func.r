@@ -421,10 +421,9 @@ plt_exp_atac_tss = function(mod){
                         col=gshades, show_rownames=F,
                         legend = F,
                         show_colnames=F, breaks = seq(-20,-13,l=1001)))
-            
-    return(mod)
     }
 
+    return(mod)
 }
 
 # ---- used by Fig5.ipynb ----
