@@ -23,7 +23,7 @@ How paths work:
 Figures:
 - Each figure notebook starts with `save_figure = F`. Figures are then only drawn in the notebook; set it to `T` to also write every figure file.
 - All figures go through `show_fig()` (in `paths.R`), which draws the figure and, when `save_figure` is `T`, saves it: `show_fig(file, plot)` for ggplot/grid objects, `show_fig(file, draw = {...})` for base graphics and for functions that save through their own `filename` argument (pheatmap).
-- Saved but not drawn inline (`show_fig(..., show = FALSE)`): the Fig 4 cluster profiles (~380 small plots), to keep the notebook small, and the stand-alone colour scales (Fig 4, 5a, 5c, 6e).
+- Saved but not drawn inline (`show_fig(..., show = FALSE)`): the Fig 4 cluster profiles (~380 small plots), to keep the notebook small, and the stand-alone color scales (Fig 4, 5a, 5c, 6e).
 - In Jupyter, each inline figure has the size in inches of its saved file, so it has the same proportions and layout. Its resolution keeps the longest side at most 300 pixels (`fig_inline_px`, `fig_inline_dpi` in `paths.R`).
 - The stored notebooks were run top to bottom with `save_figure = F`; their outputs are the figures only.
 

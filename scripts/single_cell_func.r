@@ -138,7 +138,7 @@ fix_names = function(names){
 #   weber_highlight       weber_germ genes present in mdlt_full (blue in Fig. 2e, ED 5a)
 #   chisq                 chi-square KO vs host screen (data/output/chisq_screen.RDS)
 #   sig_consistent        gene x lineage pairs with q < 0.01 in both Dnmt-TKO and Dnmt-DKO (black in ED 5a)
-#   cell_type_ref         lineage colours, with the lineage names used here ("layer")
+#   cell_type_ref         lineage colors, with the lineage names used here ("layer")
 #   colors                heatmap palette of Fig. 1i
 prep_single_cell <- function(recompute_pseudobulk = FALSE) {
     sc = load_ko_host_pseudobulk(recompute = recompute_pseudobulk)
@@ -185,7 +185,7 @@ prep_single_cell <- function(recompute_pseudobulk = FALSE) {
     sc$sig_consistent = sc$chisq %>% group_by(gene, layer) %>% mutate(sum_sig = sum(qval < 0.01)) %>% filter(sum_sig == 2) %>%
         select(gene, layer) %>% distinct()
 
-    # Lineage colours
+    # Lineage colors
     cell_type_ref = read.csv("./data/ref/cell_type_ref.csv")
     cell_type_ref = cell_type_ref %>% select(lineage, lineage_color) %>% distinct() %>% filter(
         lineage %in% c("Endoderm", "Endothelial cells", "Blood", "ExE mesoderm", "Embryonic mesoderm", "Epiblast", "Ectoderm"))
