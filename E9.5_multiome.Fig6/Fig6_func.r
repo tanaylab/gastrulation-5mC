@@ -324,18 +324,20 @@ generate_cmat <- function(mod_e95, mod_prev, states_to_exclude = NULL, force_red
     gastr_state_colors = mod_e95$gastr_state_colors
 
     base_dir = paste0(embdnmt_dir, "/revision_e95")
-    if (file.exists(sprintf("%s/data/output/gastr_crecl_mat.RDS", base_dir))){
+    # Each state's host and Dnmt-DKO columns are built from read counts downsampled to the same depth
+    # (wt_ds / dnmtd_ds and host_ds / dko_ds from build_peak_mat and build_peak_mat.e95).
+    if (file.exists(sprintf("%s/data/output/gastr_crecl_mat.RDS", base_dir)) & force_redo == F){
         gastr_crecl_mat = readRDS(in_path(sprintf("%s/data/output/gastr_crecl_mat.RDS", base_dir)))
     } else {
-        crecl_mat = NULL
+        gastr_crecl_mat = NULL
         for (st in gastr_states){
 
             message("doing state ", st)
 
             pmat = build_peak_mat(mod = mod_prev, peaks = npeaks, state = st)
 
-            pmat$host_p = pmat$wt_n/sum(pmat$wt_n)
-            pmat$dko_p = pmat$dnmtd_n/sum(pmat$dnmtd_n)
+            pmat$host_p = pmat$wt_ds/sum(pmat$wt_ds)
+            pmat$dko_p = pmat$dnmtd_ds/sum(pmat$dnmtd_ds)
 
             pmat$host_p = log2(pmat$host_p+reg)
             pmat$dko_p = log2(pmat$dko_p+reg)
@@ -343,14 +345,14 @@ generate_cmat <- function(mod_e95, mod_prev, states_to_exclude = NULL, force_red
             insert = pmat[,c("host_p", "dko_p")]
             colnames(insert) = c(paste0(st, ".host"), paste0(st, ".dko"))
 
-            if (is.null(crecl_mat)){
-                crecl_mat = insert
+            if (is.null(gastr_crecl_mat)){
+                gastr_crecl_mat = insert
             } else {
-                crecl_mat = cbind(crecl_mat, insert)
+                gastr_crecl_mat = cbind(gastr_crecl_mat, insert)
             }
         }
         
-        saveRDS(crecl_mat, out_path(sprintf("%s/data/output/gastr_crecl_mat.RDS", base_dir)))
+        saveRDS(gastr_crecl_mat, out_path(sprintf("%s/data/output/gastr_crecl_mat.RDS", base_dir)))
     }
 
     if (file.exists(sprintf("%s/data/output/crecl_mat.RDS", base_dir)) & force_redo == F){
@@ -363,8 +365,8 @@ generate_cmat <- function(mod_e95, mod_prev, states_to_exclude = NULL, force_red
 
             pmat = build_peak_mat.e95(npeaks, st, cov_stat_kary_norm)
 
-            pmat$host_p = pmat$host_n/sum(pmat$host_n)
-            pmat$dko_p = pmat$dko_n/sum(pmat$dko_n)
+            pmat$host_p = pmat$host_ds/sum(pmat$host_ds)
+            pmat$dko_p = pmat$dko_ds/sum(pmat$dko_ds)
 
             pmat$host_p = log2(pmat$host_p+reg)
             pmat$dko_p = log2(pmat$dko_p+reg)
@@ -382,9 +384,6 @@ generate_cmat <- function(mod_e95, mod_prev, states_to_exclude = NULL, force_red
         
         saveRDS(crecl_mat, out_path(sprintf("%s/data/output/crecl_mat.RDS", base_dir)))
     }
-
-    gastr_crecl_mat = readRDS(in_path(sprintf("%s/data/output/gastr_crecl_mat.RDS", base_dir)))
-    crecl_mat = readRDS(in_path(sprintf("%s/data/output/crecl_mat.RDS", base_dir)))
 
     # Remove states with low coverage
     gastr_crecl_mat = gastr_crecl_mat[,setdiff(colnames(gastr_crecl_mat), c("ac.host", "ac.dko", "pmeso.host", "pmeso.dko"))]
@@ -534,9 +533,9 @@ plot_crecl_clusters <- function(
     figs_dir = "./figs/crecl"
     ) {
 
-    ann_rows <- readRDS(in_path(file.path(out_dir, sprintf("%s_cluster_assignments.RDS", name))))
-    ann_cols <- readRDS(in_path(file.path(out_dir, sprintf("%s_cluster_colors.RDS", name))))
-    mat      <- readRDS(in_path(file.path(out_dir, sprintf("%s_cluster_mat_smoothed.RDS", name))))
+    ann_rows <- readRDS(out_path(file.path(out_dir, sprintf("%s_cluster_assignments.RDS", name))))
+    ann_cols <- readRDS(out_path(file.path(out_dir, sprintf("%s_cluster_colors.RDS", name))))
+    mat      <- readRDS(out_path(file.path(out_dir, sprintf("%s_cluster_mat_smoothed.RDS", name))))
 
     cl_full <- suppressWarnings(as.integer(as.character(ann_rows$cluster)))
     if (all(is.na(cl_full))) cl_full <- as.integer(ann_rows$cluster)
@@ -684,7 +683,7 @@ plot_clusters_host_vs_ko_4panels <- function(
     peak_names = NULL,
     use_peak_names_only = TRUE){
 
-    ann_rows <- readRDS(in_path(sprintf(cluster_assignments_rds, name)))
+    ann_rows <- readRDS(out_path(sprintf(cluster_assignments_rds, name)))
     cl_full <- suppressWarnings(as.integer(as.character(ann_rows$cluster)))
     if (all(is.na(cl_full))) cl_full <- as.integer(ann_rows$cluster)
 
@@ -813,7 +812,7 @@ plot_paired_box_by_cgbin <- function(
 ) {
 
   # --- Choose peaks ---
-  ann_rows <- readRDS(in_path(sprintf(cluster_assignments_rds, name)))
+  ann_rows <- readRDS(out_path(sprintf(cluster_assignments_rds, name)))
   cl_full <- suppressWarnings(as.integer(as.character(ann_rows$cluster)))
   if (all(is.na(cl_full))) cl_full <- as.integer(ann_rows$cluster)
 
