@@ -417,7 +417,7 @@ plot_clust_pwms_TSS <- function(ps, screen_res){
 
     k = ifelse(nrow(feats) > 16, 16, 1)
     km = tglkmeans::TGL_kmeans(as.matrix(feats), k, seed=19)
-    saveRDS(km, out_path("data/output/pwm_trends_km.RDS"))
+    saveRDS(km, out_path("data/output/pwm_trends_km_TSS.RDS"))
     gaps_row = which(!duplicated(sort(km$cluster)))
     gaps_row = gaps_row[2:length(gaps_row)]
     gaps_row = gaps_row - 1
