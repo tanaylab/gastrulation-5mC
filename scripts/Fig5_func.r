@@ -167,7 +167,7 @@ load_expression = function(mod, recomp=F)
 		e3 = log2(2e-6+t(t(cmptko)/tot_tko))
 		e2 = log2(2e-6+t(t(cmpdko)/tot_dko))
 		fc3 = e3[,1]-e3[,2]
-		fc2 = e2[,1]-e3[,2]
+		fc2 = e2[,1]-e2[,2]
 		stats = cbind(cbind(fc3, fc2), cbind(pv3, pv2))
 		colnames(stats) = paste(rep(ty,4), c("lfTKO", "lfDKO", "pvTKO", "pvDKO"), sep=".")
 
