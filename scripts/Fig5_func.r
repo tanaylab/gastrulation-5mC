@@ -208,7 +208,7 @@ chisq_raw_atac <- function(raw_atac){
     chisq = calc_chisq_pval(raw_long)
     
     chisq = chisq %>% mutate(pval = ifelse(under_rep | is.nan(pval), NA, pval),
-                             statistic = ifelse(under_rep | is.nan(pval), NA, pval))
+                             statistic = ifelse(is.na(pval), NA, statistic))
     
     return(chisq)
 }
