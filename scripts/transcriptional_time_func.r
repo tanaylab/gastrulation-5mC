@@ -2,6 +2,18 @@
 
 # ---- used by prep/transcriptional_time.ipynb ----
 
+# Column index of the largest positive entry in each row of a sparse matrix (the first on ties, as which.max);
+# NA for a row with no positive entry, so a cell without an atlas neighbor gets no time.
+row_best_neighbor = function(m) {
+  s = summary(as(as(m, "generalMatrix"), "CsparseMatrix"))
+  s = s[s$x > 0, ]
+  s = s[order(s$i, -s$x, s$j), ]
+  s = s[!duplicated(s$i), ]
+  best = rep(NA_integer_, nrow(m))
+  best[s$i] = s$j
+  best
+}
+
 get_query_and_atlas_time_dist = function(query_cls_md, atlas_time, graph_id) {
 
   # query_cls_md is a named vector with query_cls as names and the embryo annotation or sth similar as value
@@ -33,7 +45,7 @@ get_query_and_atlas_time_dist = function(query_cls_md, atlas_time, graph_id) {
     knn_mat_f[f,f] = 0
   }
 
-  time_match = apply(knn_mat_f,1,which.max)
+  time_match = row_best_neighbor(knn_mat_f)
   time_match = atlas_time[time_match]
 
   q_time_match_tmp = table(atlas_time, time_match)
@@ -42,7 +54,7 @@ get_query_and_atlas_time_dist = function(query_cls_md, atlas_time, graph_id) {
   colnames(q_time_match) = sort(unique(atlas_time))
   q_time_match[rownames(q_time_match_tmp),colnames(q_time_match_tmp)] = q_time_match_tmp
 
-  query_time_match = apply(knn_mat[query_cls, atlas_cls], 1, which.max)
+  query_time_match = row_best_neighbor(knn_mat[query_cls, atlas_cls])
   query_time_dist = table(query_cls_md, atlas_time[query_time_match])
   tmp = matrix(0,nrow = nrow(query_time_dist),ncol = length(unique(atlas_time)))
   rownames(tmp) = rownames(query_time_dist)
