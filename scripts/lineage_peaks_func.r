@@ -55,6 +55,54 @@ gen_peaks_lin = function(mod)
 	return(mod)
 }
 
+gen_peaks_lin_ehs = function(mod){
+
+	# Per-lineage counts on the mod$ehs loci (Fig. 3f, g); as gen_peaks_lin() on mod$npeaks
+	if(file.exists("data/output/lin_peaks_ehs.RDS")) {
+		mod$lin_peaks_ehs = readRDS(in_path("data/output/lin_peaks_ehs.RDS"))
+		return(mod)
+	}
+
+	# If mod$ehs is missing columns CG, GC, or d_tss, add them
+	if (!all(c("CG", "GC", "d_tss") %in% colnames(mod$ehs))) {
+		gvtrack.create("GC500", "seq.G_or_C", "sum")
+		gvtrack.create("CG_max", "seq.CG_500_mean_new", "max")
+		gvtrack.create("d_tss", "intervs.global.tss", "distance")
+		ge = gextract(c("CG_max", "GC500/500", "d_tss"), intervals = mod$ehs, iterator = mod$ehs, colnames = c("CG", "GC", "d_tss"))
+		mod$ehs$CG = ge$CG
+		mod$ehs$GC = ge$GC
+		mod$ehs$d_tss = ge$d_tss
+	}
+
+	pms = list()
+	states = c("rnp", "ac_prog", "ac", "pmeso", "card_meso", "lnm", "ery1","se")
+	for(st in states) {
+ 	     pms[[st]] = build_peak_mat(mod, mod$ehs, st)
+	}
+
+	all = lapply(pms, function(x) return(cbind(x[,4]+x[,5],x[,c(9,10,11)])))
+	mall = do.call('cbind', all)
+	colnames(mall)[c(1,5,9,13,17,21,25,29)] = paste(states, "wt", sep=".")
+
+	rnp = mall[,1:4]
+	acp = mall[,5:8]+mall[,9:12] #acp+ac
+	meso = mall[,13:16]+mall[,17:20] #pmeso+cardmeso+lnm
+	lnm = mall[,21:24] #pmeso+cardmeso+lnm
+	ery = mall[,25:28] #ery1
+	se = mall[,29:32] #se
+
+	rnp_ds = downsample_matrix(as.matrix(rnp),target_n=min(colSums(rnp[,-3])))
+	acp_ds = downsample_matrix(as.matrix(acp),target_n=min(colSums(acp[,-3])))
+	meso_ds = downsample_matrix(as.matrix(meso), target_n=min(colSums(meso[,-3])))
+	lnm_ds = downsample_matrix(as.matrix(lnm), target_n=min(colSums(lnm[,-3])))
+	ery_ds = downsample_matrix(as.matrix(ery), target_n=min(colSums(ery[,-3])))
+	se_ds = downsample_matrix(as.matrix(se), target_n=min(colSums(se[,-3])))
+
+	mod$lin_peaks_ehs = list(rnp_ds = rnp_ds, acp_ds = acp_ds, meso_ds = meso_ds, lnm_ds = lnm_ds, ery_ds = ery_ds, se_ds = se_ds, m_all = mall)
+	saveRDS(mod$lin_peaks_ehs, out_path("data/output/lin_peaks_ehs.RDS"))
+	return(mod)
+}
+
 plot_trends_cgbinned <- function(mod){
 
 	# Bin by CG, GC content
