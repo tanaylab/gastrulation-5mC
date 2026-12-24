@@ -88,7 +88,7 @@ plot_composition <- function(name, title, embryo_orders, ct_md = cell_type_md, a
         embryo_order = plot_df %>% 
             group_by(embryo) %>% mutate(f = n / sum(n)) %>%
             filter(cell_type %in% c("ExE mesoderm", "Amnion/Chorion progenitor", "Amnion/Chorion", "Allantois", 
-                                    "Epiblast", "Primitive Streak", "Rostral neural plate", 
+                                    "Epiblast", "Primitive streak", "Rostral neural plate", 
                                     "Nascent mesoderm Early", "Nascent mesoderm late")) %>%
             mutate(ct_group = ifelse(cell_type %in% c("ExE mesoderm", "Amnion/Chorion progenitor", "Amnion/Chorion", "Allantois"), "exe_meso", "early")) %>% 
             group_by(embryo, ct_group) %>%
