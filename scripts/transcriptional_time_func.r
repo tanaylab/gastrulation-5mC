@@ -1,4 +1,6 @@
 # Functions used by prep/transcriptional_time.ipynb.
+# Note: the ED 2d figure in the paper was made with an earlier version of this code, so the panel plotted by
+# ExtData_RNA.ipynb differs slightly from it (see the note there). The conclusions do not change.
 
 # ---- used by prep/transcriptional_time.ipynb ----
 
